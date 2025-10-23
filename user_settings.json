@@ -1,0 +1,8 @@
+{
+  "temperature": 1,
+  "max_tokens": 4000,
+  "system_prompt": "你是一个有帮助的AI助手，回答要友好且详细",
+  "theme": "default",
+  "auto_save": true,
+  "stream_response": false
+}

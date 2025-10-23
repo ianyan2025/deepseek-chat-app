@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepSeek Web聊天助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .app-container {
+            display: flex;
+            width: 95%;
+            max-width: 1400px;
+            height: 90vh;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+        
+        .sidebar {
+            width: 300px;
+            background: #f8fafc;
+            border-right: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .sidebar-header {
+            padding: 20px;
+            background: #4f46e5;
+            color: white;
+        }
+        
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+        
+        .history-item {
+            padding: 12px;
+            margin-bottom: 8px;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 1px solid #e2e8f0;
+            transition: all 0.3s;
+            position: relative;
+        }
+        
+        .history-item:hover {
+            border-color: #4f46e5;
+            background: #f0f4ff;
+        }
+        
+        .history-item.active {
+            border-color: #4f46e5;
+            background: #e0e7ff;
+        }
+        
+        .history-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: #1f2937;
+        }
+        
+        .history-time {
+            font-size: 12px;
+            color: #6b7280;
+        }
+        
+        .history-actions {
+            position: absolute;
+            right: 8px;
+            top: 8px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .history-item:hover .history-actions {
+            opacity: 1;
+        }
+        
+        .btn-icon {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px;
+            margin-left: 4px;
+            border-radius: 4px;
+            color: #6b7280;
+        }
+        
+        .btn-icon:hover {
+            background: #e5e7eb;
+            color: #374151;
+        }
+        
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chat-header {
+            background: #4f46e5;
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f8fafc;
+        }
+        
+        .message {
+            margin-bottom: 15px;
+            padding: 12px 16px;
+            border-radius: 18px;
+            max-width: 70%;
+            word-wrap: break-word;
+            position: relative;
+        }
+        
+        .user-message {
+            background: #4f46e5;
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 4px;
+        }
+        
+        .ai-message {
+            background: white;
+            color: #333;
+            border: 1px solid #e2e8f0;
+            border-bottom-left-radius: 4px;
+        }
+        
+        .message-time {
+            font-size: 11px;
+            opacity: 0.7;
+            margin-top: 4px;
+        }
+        
+        .chat-input-container {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+        }
+        
+        .chat-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #d1d5db;
+            border-radius: 25px;
+            outline: none;
+            font-size: 14px;
+        }
+        
+        .chat-input:focus {
+            border-color: #4f46e5;
+        }
+        
+        .send-button {
+            background: #4f46e5;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+        
+        .send-button:hover {
+            background: #4338ca;
+        }
+        
+        .new-chat-button {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .settings-button {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+        
+        .typing-indicator {
+            display: none;
+            padding: 12px 16px;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            max-width: 70%;
+            color: #666;
+            font-style: italic;
+        }
+        
+        .sidebar-actions {
+            padding: 15px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .btn {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: #4f46e5;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #4338ca;
+        }
+        
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #4b5563;
+        }
+        
+        /* 设置面板样式 */
+        .settings-panel {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 400px;
+            height: 100vh;
+            background: white;
+            box-shadow: -5px 0 15px rgba(0, 0, 0, 0.1);
+            transition: right 0.3s ease;
+            z-index: 1000;
+            overflow-y: auto;
+        }
+        
+        .settings-panel.open {
+            right: 0;
+        }
+        
+        .settings-header {
+            padding: 20px;
+            background: #4f46e5;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .settings-content {
+            padding: 20px;
+        }
+        
+        .setting-group {
+            margin-bottom: 25px;
+        }
+        
+        .setting-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #374151;
+        }
+        
+        .setting-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        
+        .setting-textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+            min-height: 100px;
+            resize: vertical;
+        }
+        
+        .setting-range {
+            width: 100%;
+        }
+        
+        .setting-value {
+            text-align: center;
+            margin-top: 5px;
+            color: #6b7280;
+            font-size: 12px;
+        }
+        
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+        
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            z-index: 999;
+        }
+        
+        .overlay.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <!-- 设置面板 -->
+    <div class="overlay" id="settingsOverlay"></div>
+    <div class="settings-panel" id="settingsPanel">
+        <div class="settings-header">
+            <h3>应用设置</h3>
+            <button class="btn-icon" onclick="closeSettings()" style="color: white;">✕</button>
+        </div>
+        <div class="settings-content">
+            <div class="setting-group">
+                <label class="setting-label">AI行为设定</label>
+                <textarea class="setting-textarea" id="systemPrompt" placeholder="设定AI的系统角色和行为..."></textarea>
+            </div>
+            
+            <div class="setting-group">
+                <label class="setting-label">创造性 (Temperature)</label>
+                <input type="range" class="setting-range" id="temperature" min="0" max="1" step="0.1" value="0.7">
+                <div class="setting-value" id="temperatureValue">0.7</div>
+            </div>
+            
+            <div class="setting-group">
+                <label class="setting-label">最大回复长度</label>
+                <input type="range" class="setting-range" id="maxTokens" min="500" max="4000" step="100" value="2000">
+                <div class="setting-value" id="maxTokensValue">2000 tokens</div>
+            </div>
+            
+            <div class="setting-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="autoSave">
+                    <span>自动保存对话</span>
+                </label>
+            </div>
+            
+            <div class="setting-group">
+                <button class="btn btn-primary" onclick="saveSettings()" style="width: 100%;">保存设置</button>
+            </div>
+            
+            <div class="setting-group">
+                <h4>导出功能</h4>
+                <button class="btn btn-secondary" onclick="exportCurrentChat()" style="width: 100%; margin-bottom: 10px;">
+                    导出当前对话
+                </button>
+                <button class="btn btn-secondary" onclick="exportAllChats()" style="width: 100%;">
+                    导出所有对话
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 主应用容器 -->
+    <div class="app-container">
+        <!-- 侧边栏 -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2>DeepSeek AI</h2>
+                <p>对话历史</p>
+            </div>
+            <div class="sidebar-actions">
+                <button class="btn btn-primary" onclick="createNewChat()">+ 新对话</button>
+                <button class="btn btn-secondary" onclick="openSettings()">⚙️ 设置</button>
+            </div>
+            <div class="history-list" id="historyList">
+                <!-- 历史对话列表会在这里动态加载 -->
+            </div>
+        </div>
+        
+        <!-- 主聊天区域 -->
+        <div class="chat-container">
+            <div class="chat-header">
+                <h1>DeepSeek AI助手</h1>
+                <div>
+                    <button class="new-chat-button" onclick="createNewChat()">新对话</button>
+                    <button class="settings-button" onclick="openSettings()">设置</button>
+                </div>
+            </div>
+            
+            <div class="chat-messages" id="chatMessages">
+                <div class="message ai-message">
+                    <div>你好！我是DeepSeek AI助手，很高兴为你服务。有什么我可以帮助你的吗？</div>
+                    <div class="message-time" id="currentTime"></div>
+                </div>
+            </div>
+            
+            <div class="typing-indicator" id="typingIndicator">
+                DeepSeek正在思考...
+            </div>
+            
+            <div class="chat-input-container">
+                <input type="text" class="chat-input" id="messageInput" 
+                       placeholder="输入你的消息..." onkeypress="handleKeyPress(event)">
+                <button class="send-button" onclick="sendMessage()">发送</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentConversationId = 'default';
+        let userSettings = {};
+        
+        // 页面加载时初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('currentTime').textContent = new Date().toLocaleTimeString();
+            loadUserSettings();
+            loadChatHistory();
+        });
+        
+        // 加载用户设置
+        async function loadUserSettings() {
+            try {
+                const response = await fetch('/settings');
+                const data = await response.json();
+                if (data.success) {
+                    userSettings = data.settings;
+                    updateSettingsUI();
+                }
+            } catch (error) {
+                console.error('加载设置失败:', error);
+            }
+        }
+        
+        // 更新设置界面
+        function updateSettingsUI() {
+            document.getElementById('systemPrompt').value = userSettings.system_prompt || '';
+            document.getElementById('temperature').value = userSettings.temperature || 0.7;
+            document.getElementById('maxTokens').value = userSettings.max_tokens || 2000;
+            document.getElementById('autoSave').checked = userSettings.auto_save !== false;
+            
+            // 更新显示值
+            document.getElementById('temperatureValue').textContent = userSettings.temperature || 0.7;
+            document.getElementById('maxTokensValue').textContent = (userSettings.max_tokens || 2000) + ' tokens';
+        }
+        
+        // 设置面板事件
+        document.getElementById('temperature').addEventListener('input', function() {
+            document.getElementById('temperatureValue').textContent = this.value;
+        });
+        
+        document.getElementById('maxTokens').addEventListener('input', function() {
+            document.getElementById('maxTokensValue').textContent = this.value + ' tokens';
+        });
+        
+        function openSettings() {
+            document.getElementById('settingsPanel').classList.add('open');
+            document.getElementById('settingsOverlay').classList.add('show');
+        }
+        
+        function closeSettings() {
+            document.getElementById('settingsPanel').classList.remove('open');
+            document.getElementById('settingsOverlay').classList.remove('show');
+        }
+        
+        // 点击遮罩层关闭设置
+        document.getElementById('settingsOverlay').addEventListener('click', closeSettings);
+        
+        async function saveSettings() {
+            const newSettings = {
+                system_prompt: document.getElementById('systemPrompt').value,
+                temperature: parseFloat(document.getElementById('temperature').value),
+                max_tokens: parseInt(document.getElementById('maxTokens').value),
+                auto_save: document.getElementById('autoSave').checked
+            };
+            
+            try {
+                const response = await fetch('/settings', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(newSettings)
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    userSettings = data.settings;
+                    alert('设置保存成功！');
+                    closeSettings();
+                } else {
+                    alert('保存设置失败: ' + data.error);
+                }
+            } catch (error) {
+                alert('保存设置失败: ' + error.message);
+            }
+        }
+        
+        function addMessage(content, isUser = false, timestamp = null) {
+            const messagesContainer = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user-message' : 'ai-message'}`;
+            
+            const time = timestamp || new Date().toLocaleTimeString();
+            messageDiv.innerHTML = `
+                <div>${content}</div>
+                <div class="message-time">${time}</div>
+            `;
+            
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+        
+        function showTypingIndicator() {
+            document.getElementById('typingIndicator').style.display = 'block';
+            document.getElementById('chatMessages').scrollTop = document.getElementById('chatMessages').scrollHeight;
+        }
+        
+        function hideTypingIndicator() {
+            document.getElementById('typingIndicator').style.display = 'none';
+        }
+        
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            // 添加用户消息
+            addMessage(message, true);
+            input.value = '';
+            
+            // 显示输入中指示器
+            showTypingIndicator();
+            
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        conversation_id: currentConversationId
+                    })
+                });
+                
+                const data = await response.json();
+                
+                hideTypingIndicator();
+                
+                if (data.success) {
+                    addMessage(data.reply, false);
+                    // 刷新历史列表
+                    loadChatHistory();
+                } else {
+                    addMessage(`错误: ${data.error}`, false);
+                }
+            } catch (error) {
+                hideTypingIndicator();
+                addMessage(`网络错误: ${error.message}`, false);
+            }
+        }
+        
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+        
+        async function createNewChat() {
+            try {
+                const response = await fetch('/new_chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    currentConversationId = data.conversation_id;
+                    // 清空消息显示
+                    document.getElementById('chatMessages').innerHTML = `
+                        <div class="message ai-message">
+                            <div>你好！我是DeepSeek AI助手，很高兴为你服务。有什么我可以帮助你的吗？</div>
+                            <div class="message-time">${new Date().toLocaleTimeString()}</div>
+                        </div>
+                    `;
+                    // 刷新历史列表
+                    loadChatHistory();
+                }
+            } catch (error) {
+                console.error('Error creating new chat:', error);
+            }
+        }
+        
+        async function loadChatHistory() {
+            try {
+                const response = await fetch('/history');
+                const historyList = await response.json();
+                
+                const historyContainer = document.getElementById('historyList');
+                historyContainer.innerHTML = '';
+                
+                historyList.forEach(history => {
+                    const historyItem = document.createElement('div');
+                    historyItem.className = `history-item ${history.id === currentConversationId ? 'active' : ''}`;
+                    historyItem.innerHTML = `
+                        <div class="history-title">${history.title}</div>
+                        <div class="history-time">${history.updated_at}</div>
+                        <div class="history-actions">
+                            <button class="btn-icon" onclick="exportConversation('${history.id}')" title="导出">📥</button>
+                        </div>
+                    `;
+                    historyItem.onclick = () => switchConversation(history.id);
+                    historyContainer.appendChild(historyItem);
+                });
+            } catch (error) {
+                console.error('Error loading history:', error);
+            }
+        }
+        
+        function switchConversation(conversationId) {
+            currentConversationId = conversationId;
+            // 这里可以添加加载特定对话消息的功能
+            loadChatHistory();
+            // 清空当前消息显示
+            document.getElementById('chatMessages').innerHTML = `
+                <div class="message ai-message">
+                    <div>已切换到选中的对话。开始新的交流吧！</div>
+                    <div class="message-time">${new Date().toLocaleTimeString()}</div>
+                </div>
+            `;
+        }
+        
+        async function exportConversation(conversationId) {
+            try {
+                const response = await fetch(`/export/${conversationId}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    // 创建下载链接
+                    const blob = new Blob([data.content], { type: 'text/plain;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = data.filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                } else {
+                    alert('导出失败: ' + data.error);
+                }
+            } catch (error) {
+                alert('导出失败: ' + error.message);
+            }
+        }
+        
+        function exportCurrentChat() {
+            if (currentConversationId) {
+                exportConversation(currentConversationId);
+            }
+        }
+        
+        function exportAllChats() {
+            // 这里可以实现导出所有对话的功能
+            alert('导出所有对话功能正在开发中...');
+        }
+        
+        // 聚焦输入框
+        document.getElementById('messageInput').focus();
+    </script>
+</body>
+</html>
